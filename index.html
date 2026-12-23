@@ -1,0 +1,102 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Study Tracker</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#3346d3">
+<meta name="claude:search" content="A study tracker with two pages: college subjects (assignments, lab files, units) and a data analyst roadmap with timelines and free resources. Tick items off to see progress and a daily study streak.">
+<style>
+:root{color-scheme:light;--bg:#f3f6fb;--card:#fff;--ink:#17223b;--mute:#5b6780;--line:#d9e0ec;--acc:#3346d3;--ok:#13805c}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#111726;--card:#1a2236;--ink:#e8edf8;--mute:#9aa6c0;--line:#2d3852;--acc:#8c9bff;--ok:#4fd1a5}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#111726;--card:#1a2236;--ink:#e8edf8;--mute:#9aa6c0;--line:#2d3852;--acc:#8c9bff;--ok:#4fd1a5}
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:16px}h1{margin:0;font-size:1.6rem}p{margin:4px 0;color:var(--mute)}
+button,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+button{cursor:pointer}button.on{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;align-items:center}
+progress{width:100%;height:10px;accent-color:var(--ok)}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:10px 14px}
+summary{cursor:pointer;font-weight:600}label{display:flex;gap:8px;padding:5px 0;align-items:center}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--ok);flex:none}
+.u{display:grid;grid-template-columns:1fr auto auto;gap:14px;align-items:center}a{color:var(--acc)}
+
+main{max-width:860px}table{width:100%;border-collapse:collapse;background:var(--card);margin:8px 0 16px;font-size:14px}
+th,td{border:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}td.s{width:1%;text-align:center}
+.st{font-size:12px;padding:6px;width:74px;font-weight:600;border:0}
+.v0{background:#fbdada;color:#8f1d1d}.v1{background:#ffe2b3;color:#7a4300}.v2{background:#c9efd9;color:#0d5c39}
+h2{font-size:1.1rem;margin:18px 0 4px}select{font:inherit;padding:8px;background:var(--card);color:var(--ink);border-radius:8px}
+.hero{background:var(--card);border:2px solid var(--acc);border-radius:14px;padding:12px}
+</style></head><body><main>
+<h1>My Study Tracker</h1>
+<div class="hero"><b id="streak"></b><p id="goal"></p><p id="week"></p><p id="pct"></p><progress id="bar" max="100" value="0"></progress></div>
+<p id="status">Loading your progress…</p>
+<p>Tap a status to change it: <span class="v0">Pending</span> → <span class="v1">Ongoing</span> → <span class="v2">Done</span>. Tap any topic text to correct it.</p>
+<div class="row"><button data-t="college">College (4th Sem)</button><button data-t="data">Data Analyst</button></div>
+<div id="view"></div></main>
+<script>
+const L=s=>s.split("|");
+const subj=[
+["BT401","Mathematics III",L("Numerical 1: bisection, Newton-Raphson, Regula-Falsi, finite differences, interpolation|Numerical 2: differentiation, integration, linear equations|Numerical 3: ODE and PDE methods|Transform calculus: Laplace, Fourier|Probability: PMF, PDF, binomial, Poisson, normal, exponential"),[]],
+["CS402","Analysis Design of Algorithm",L("Asymptotic notation, heap sort, divide and conquer|Greedy: Huffman, MST, knapsack, job sequencing, shortest path|Dynamic programming: 0/1 knapsack, multistage graph, Floyd-Warshall|Backtracking, branch and bound, parallel algorithms|Trees, B-trees, DFS, BFS, NP-completeness"),L("Binary search|Merge sort|Quick sort|Strassen multiplication|Optimal merge pattern|Huffman coding|Kruskal MST|Prim MST|Single source shortest path|Floyd-Warshall|Travelling salesman|Hamiltonian cycle")],
+["CS403","Software Engineering",L("Software process and process models, CMM, metrics|Requirements, use cases, SRS, validation|Design concepts, UML, architecture, UI design|Analysis and testing: black box, white box, test levels|Maintenance, SCM, project planning, risk, SQA"),L("Case study: requirements|Case study: architecture|Case study: detailed design|Case study: coding|Case study: testing")],
+["CS404","Computer Org. & Architecture",L("Basic structure, registers, addressing modes, control unit|Computer arithmetic, Booth, floating point|I/O organization, DMA, data transfer|Memory: cache, virtual memory|Multiprocessors, pipelining, RISC and CISC"),L("Multiplexer and demultiplexer|Half adder and subtractor|Full adder and subtractor|Add two 8-bit numbers|Multiply two 8-bit numbers|Add two 16-bit numbers|Test for a 0 bit in a byte|Load registers from memory|Increment 16 bytes|Add 10 bytes")],
+["CS405","Operating Systems",L("Introduction, OS services, system calls|File systems, disk allocation, disk scheduling|CPU scheduling, threads, memory management, virtual memory|I/O, concurrency, semaphores, deadlocks|Network and distributed OS, Unix/Linux, Windows"),L("FCFS|SJF|Priority scheduling|Round Robin|Compare scheduling algorithms|Producer-consumer|Readers-writers|Dining philosophers|Page replacement|Disk scheduling|Banker's algorithm|RPC|Device driver")]];
+const prac={Python:[L("Basics, operators, functions|Lists, tuples, dictionaries, sets|Control flow and loops|OOP|Exceptions, modules, standard libraries"),[]],
+Java:[L("Java basics, classes, inheritance, exceptions|Collections and data structures|Multithreading, networking, JDBC|Servlets, JSP, applets|J2EE, EJB, XML overview"),L("Install J2SDK|Variable scope|Classes|Type casting|Exception handling|Inheritance|Polymorphism|Access specifiers|Constructors|Interfaces|Packages|Thread life cycle|AWT|Hiding a class|Database connectivity|Hello Java applet|JDBC|Multithreading|Applet life cycle|Servlet")],
+".NET":[L(".NET framework|C# features|ASP.NET and Windows Forms|ADO.NET and data controls|XML and web services"),L("Callbacks and delegates|Code access security|COM+ component|Windows service|Use a Windows service|Reflection|SMTP mail|Strings|Web Client|XML read and write|ASP.NET page|ASP.NET forms|ADO.NET data sources|Data readers and transactions|Web application")],
+MATLAB:[L("MATLAB basics|Vectors and matrices|Graphics and plots|M-files and image processing|Neural networks"),[]]};
+const sql=L("What is a database|SELECT columns|WHERE filters|AND, OR, NOT|ORDER BY and LIMIT|DISTINCT, IN, BETWEEN, LIKE|NULL values|Practice basics|COUNT, SUM, AVG|GROUP BY|HAVING|CASE|Practice aggregates|Primary and foreign keys|INNER JOIN|LEFT and RIGHT JOIN|FULL and self JOIN|Joining 3 tables|Practice joins|Subqueries|Correlated subqueries|CTEs|UNION|String functions|Date functions|ROW_NUMBER and RANK|LAG and LEAD|Running totals|Case study|Revision and test");
+const gen=(s,n)=>L(s).flatMap(t=>Array.from({length:n},(_,i)=>t+[": learn",": practice",": more practice",": mini task",": revise"][i]));
+const road=[
+["SQL",sql,"https://sqlbolt.com"],
+["Excel",gen("Formulas|Lookups|Pivot tables|Charts|Data cleaning",4),"https://support.microsoft.com/excel"],
+["Statistics",gen("Central tendency and spread|Probability|Distributions|Hypothesis testing|Correlation and regression",5),"https://www.khanacademy.org/math/statistics-probability"],
+["Python",gen("Basics|Loops and conditions|Functions|Lists and tuples|Dictionaries and sets|File handling",5),"https://www.kaggle.com/learn/python"],
+["Pandas and NumPy",gen("NumPy arrays|DataFrames|Filtering and grouping|Merging and missing values",5),"https://www.kaggle.com/learn/pandas"],
+["Visualization",gen("Matplotlib|Seaborn",5),"https://www.kaggle.com/learn/data-visualization"],
+["Power BI",gen("Power Query|Data modelling|DAX|Dashboards",5),"https://learn.microsoft.com/training/powerplatform/power-bi"],
+["Projects",gen("Excel dashboard|SQL case study|Python EDA|Power BI dashboard|Portfolio project|Final project",5),"https://www.kaggle.com/datasets"],
+["Resume and jobs",gen("GitHub and LinkedIn|Interview practice",5),"https://github.com"]];
+let S={st:{},txt:{},days:[],log:{},lang:"Python",extra:[]};
+let tab="college",pick=0,ref=null,ready=false,all=[];const $=id=>document.getElementById(id);
+const el=(t,x,p)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(p)p.append(e);return e};
+const day=d=>d.toLocaleDateString("en-CA");
+let chain=Promise.resolve();
+function save(){try{localStorage.setItem("trk2",JSON.stringify(S))}catch(e){}
+ if(ref)chain=chain.then(()=>ref.set(JSON.parse(JSON.stringify(S)))).then(()=>$("status").textContent="Saved").catch(()=>$("status").textContent="Could not save online. Try again.")}
+function status(k,tr){all.push(k);const v=S.st[k]||0,b=el("button",["Pending","Ongoing","Done"][v],el("td",null,tr));b.parentNode.className="s";b.className="st v"+v;b.disabled=!ready;
+ b.onclick=()=>{const n=(v+1)%3,t=day(new Date());n?S.st[k]=n:delete S.st[k];
+  const set=new Set(S.log[t]||[]);n==2?set.add(k):set.delete(k);S.log[t]=[...set];
+  if(n&&!S.days.includes(t))S.days.push(t);save();render()}}
+function name(k,text,tr){const c=el("td",S.txt[k]||text,tr);if(ready)c.contentEditable="true";c.onblur=()=>{const v=c.textContent.trim();if(v&&v!=(S.txt[k]||text)){S.txt[k]=v;save()}}}
+function table(heads){const t=el("table",null,$("view")),r=el("tr",null,t);heads.forEach(h=>el("th",h,r));return t}
+function college(){const list=subj.concat([["CS406","Programming Practices ("+S.lang+")",...prac[S.lang]]]);
+ const r=el("div",null,$("view"));r.className="row";el("span","Programming Practices:",r);const s=el("select",null,r);Object.keys(prac).forEach(n=>el("option",n,s));s.value=S.lang;s.disabled=!ready;s.onchange=()=>{S.lang=s.value;save();render()};
+ list.forEach(([code,title,units,labs])=>{const p=code=="CS406"?code+S.lang:code;el("h2",code+" "+title,$("view"));
+  if(code!="CS406"){let t=table(["Unit and topics","Read","Written"]);units.forEach((u,i)=>{const tr=el("tr",null,t);name(p+"u"+i,(i+1)+". "+u,tr);status(p+"r"+i,tr);status(p+"w"+i,tr)})}
+  else{let t=table(["Unit and topics","Status"]);units.forEach((u,i)=>{const tr=el("tr",null,t);name(p+"u"+i,(i+1)+". "+u,tr);status(p+"r"+i,tr)})}
+  const t=table(["Work","Status"]),rows=[[p+"as","Assignment / quiz"]];
+  if(code!="BT401")rows.push([p+"lf","Lab file"]);labs.forEach((x,i)=>rows.push([p+"e"+i,"Exp "+(i+1)+": "+x]));
+  S.extra.filter(x=>x.p==p).forEach(x=>rows.push([x.k,x.n]));
+  rows.forEach(([k,n])=>{const tr=el("tr",null,t);name(k,n,tr);status(k,tr)});
+  const add=el("button","Add a task",$("view"));add.disabled=!ready;add.onclick=()=>{S.extra.push({p,k:"x"+Date.now(),n:"New task (tap to rename)"});save();render()}})}
+function data(){const r=el("div",null,$("view"));r.className="row";const s=el("select",null,r);
+ road.forEach((x,i)=>{const o=el("option",x[0]+" ("+x[1].length+" days)",s);o.value=i});s.value=pick;s.onchange=()=>{pick=+s.value;render()};
+ const [n,days,url]=road[pick],a=el("a","Free resource",r);a.href=url;a.target="_blank";a.rel="noopener";
+ el("p",days.filter((_,i)=>S.st["D"+n+i]==2).length+" of "+days.length+" days done",$("view"));
+ const t=table(["Day","Topic","Status"]);days.forEach((x,i)=>{const tr=el("tr",null,t);el("td",i+1,tr);name("D"+n+i,x,tr);status("D"+n+i,tr)})}
+function render(){$("view").textContent="";all=[];document.querySelectorAll("[data-t]").forEach(b=>b.className=b.dataset.t==tab?"on":"");
+ tab=="college"?college():data();
+ const done=all.filter(k=>S.st[k]==2).length,on=all.filter(k=>S.st[k]==1).length,p=Math.round(done*100/(all.length||1));
+ $("bar").value=p;$("pct").textContent=(tab=="college"?"College: ":road[pick][0]+": ")+p+"% done. "+done+" done, "+on+" ongoing, "+(all.length-done-on)+" pending";
+ let c=0;const d=new Date();if(!S.days.includes(day(d)))d.setDate(d.getDate()-1);while(S.days.includes(day(d))){c++;d.setDate(d.getDate()-1)}
+ $("streak").textContent="🔥 Streak: "+c+(c==1?" day":" days");
+ const t=(S.log[day(new Date())]||[]).length;$("goal").textContent=t>=3?"🎉 Today's goal complete: "+t+" items done":"Today's goal: "+t+" of 3 items done";
+ $("week").textContent="Last 7 days: "+[6,5,4,3,2,1,0].map(i=>{const x=new Date();x.setDate(x.getDate()-i);return S.days.includes(day(x))?"🟩":"⬜"}).join("")}
+document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
+const load=x=>{S={...S,...x}};
+function local(){try{const x=JSON.parse(localStorage.getItem("trk2"));if(x)load(x)}catch(e){}ready=true;$("status").textContent="Saved on this device only.";render()}
+render();
+(async()=>{try{const c=window.claude;if(!c)return local();const db=await c.use("db"),user=await c.use("user");if(!db||!user)return local();
+ const r=db.doc("data/users/"+await user.id()+"/tracker");const s=await r.get();if(s.exists)load(JSON.parse(JSON.stringify(s.data())));
+ ref=r;ready=true;$("status").textContent="Progress saves to your account.";render()}
+ catch(e){$("status").textContent="Could not load your progress. Please reload the page."}})();
+</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script></body></html>
